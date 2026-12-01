@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunnyConf Web</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/translations.js"></script>
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="header-inner">
+    <div class="header-left">
+      <button id="menu" class="icon-button mobile-menu" type="button" aria-controls="navigation" aria-expanded="false">☰</button>
+      <img src="/icon.svg" class="brand-icon" width="32" height="32" alt="">
+      <span class="brand" id="header-title">SunnyConf</span>
+    </div>
+    <div class="header-right">
+      <button id="device-shortcut" class="icon-button" type="button" hidden></button>
+      <span class="status" id="top-status" role="status"></span>
+      <button id="language" class="button quiet" type="button">English</button>
+    </div>
+  </div>
+</header>
+<div class="layout">
+  <button id="drawer-scrim" type="button" class="drawer-scrim" hidden tabindex="-1"></button>
+  <nav id="navigation" class="navigation">
+    <div class="nav-top"><strong>SunnyConf</strong><span data-t="console"></span></div>
+    <div id="categories" class="nav-list"></div>
+  </nav>
+  <main class="content" id="content">
+    <div id="connection">
+      <div class="page-head">
+        <div><h1 id="discovery-title" data-t="myDevices" tabindex="-1"></h1><p class="muted" data-t="scanHint"></p></div>
+        <button class="button outline" id="scan-button" type="button" data-t="scan"></button>
+      </div>
+      <section class="panel devices-panel" aria-labelledby="discovery-title">
+        <ul id="devices" class="devices"></ul>
+        <p id="scan-feedback" class="muted device-message" role="status" data-t="deviceEmpty"></p>
+        <button class="button text-button" id="manual-button" type="button" data-t="manual"></button>
+      </section>
+    </div>
+    <section id="dashboard" hidden>
+      <h1 class="sr-only" id="home-title" data-t="home" tabindex="-1"></h1>
+      <div class="panel device-card">
+        <div class="device-top">
+          <div class="device-name"><span class="dot" id="device-dot" aria-hidden="true"></span>
+            <div><h2 id="device-name"></h2><p class="muted" id="device-address"></p></div>
+          </div>
+          <div class="device-badges"><span class="status" id="device-online"></span><span class="small-tag" id="device-road"></span></div>
+        </div>
+        <dl class="device-meta" id="device-meta"></dl>
+      </div>
+      <div class="tile-grid" id="tiles" aria-labelledby="home-title"></div>
+    </section>
+    <section id="workspace" hidden aria-labelledby="settings-title">
+      <div class="page-head">
+        <div>
+          <button class="button text-button back-button" id="back-panel" type="button" hidden></button>
+          <h1 id="settings-title" tabindex="-1"></h1>
+          <p class="muted" id="panel-description" hidden></p>
+        </div>
+        <button class="button outline" id="refresh" type="button" data-t="refresh"></button>
+      </div>
+      <p id="workspace-feedback" class="feedback" role="status" hidden></p>
+      <div class="settings-panel">
+        <label class="sr-only" for="filter" data-t="search"></label>
+        <input type="search" id="filter" autocomplete="off">
+        <div id="settings"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<dialog id="pair-dialog" aria-labelledby="manual-title">
+  <form id="pair-form">
+    <div class="edit-top"><h2 id="manual-title" data-t="manual"></h2><button id="close-pair" class="button quiet" type="button" data-t="close"></button></div>
+    <label for="address" data-t="address"></label>
+    <input id="address" name="address" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.42" required>
+    <label for="pin" data-t="pin"></label>
+    <input id="pin" name="pin" type="password" autocomplete="off" maxlength="255" required>
+    <p class="hint" data-t="pinHint"></p>
+    <p class="feedback" id="pair-feedback" role="alert" hidden></p>
+    <button class="button primary" id="connect-button" type="submit" data-t="pair"></button>
+  </form>
+</dialog>
+<dialog id="editor" aria-labelledby="edit-title">
+  <form id="edit-form">
+    <div class="edit-top"><h2 id="edit-title"></h2><button id="close-editor" class="button quiet" type="button" data-t="close"></button></div>
+    <p id="edit-description" class="muted"></p>
+    <div id="edit-control"></div>
+    <p id="edit-feedback" class="feedback" role="status" hidden></p>
+    <button class="button primary" id="save" type="submit" data-t="save"></button>
+  </form>
+</dialog>
+</body>
+</html>
