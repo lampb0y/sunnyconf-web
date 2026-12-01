@@ -24,6 +24,6 @@ page = page.replace('<link rel="stylesheet" href="/style.css">', f"<style>{css}<
 for name in ("translations.js", "app.js"):
     page = page.replace(f'<script defer src="/{name}"></script>\n', "")
 page = page.replace("</body>", "\n".join(f"<script>{script}</script>" for script in scripts) + "\n</body>")
-output = root / "SunnyConf-离线版.html"
+output = root / "SunnyConf-Offline.html"
 output.write_text(page, encoding="utf-8")
 print(output)
