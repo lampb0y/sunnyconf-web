@@ -17,6 +17,7 @@ const labels = {
     rate_limited:"尝试次数过多，请稍后重试。", invalid_value:"该值无效，请检查允许的范围或选项。", blocked:"设备不允许修改此设置。",
     offroad_required:"请停车后再修改此设置。", offlineError:"无法连接。请检查 IP、Wi-Fi 及 C4 上的 SunnyConf 服务。",
     error:"操作失败，请重试。", stateChanged:"设置的编辑条件已变化，本次未写入。",
+    write_unconfirmed:"C4 已接收修改，但还未读到新值。请点「刷新」确认。",
     directHint:"离线单文件版。请手动输入 C4 的局域网 IP。",
     directOffline:"无法连接 C4。请检查 IP 和 Wi-Fi，并在浏览器提示时允许访问本地网络。若仍被拦截，可使用本地启动版。"
   },
@@ -38,6 +39,7 @@ const labels = {
     blocked:"The device does not allow this setting to be changed.", offroad_required:"Park before editing this setting.",
     offlineError:"Couldn’t connect. Check the IP, Wi-Fi, and SunnyConf service on the C4.",
     error:"Something went wrong. Try again.", stateChanged:"The setting’s edit conditions changed. No value was written.",
+    write_unconfirmed:"The C4 accepted the change, but the new value has not appeared yet. Select Refresh to confirm it.",
     directHint:"Standalone offline edition. Enter your C4’s local IP address to connect.",
     directOffline:"Couldn’t connect to the C4. Check its IP and Wi-Fi, and allow local network access if prompted. If your browser still blocks the connection, use the launcher edition."
   }
@@ -97,7 +99,7 @@ function localDeviceURL(peer) {
   return address.origin;
 }
 
-async function api(path, {method = "GET", payload, peer = state.peer, token = state.token} = {}) {
+async function api(path, {method = "GET", payload, peer = state.peer, token = state.token, timeout = 13000} = {}) {
   const target = direct ? localDeviceURL(peer) + path : "/api" + path;
   const headers = direct ? {} : {"X-SunnyConf-Client": "local-web"};
   if (!direct && peer) headers["X-SunnyConf-Device"] = peer;
@@ -107,7 +109,7 @@ async function api(path, {method = "GET", payload, peer = state.peer, token = st
   try {
     response = await fetch(target, {
       method, headers, body: payload ? JSON.stringify(payload) : undefined,
-      cache:"no-store", redirect:"error", credentials:"omit", signal:AbortSignal.timeout(13000)
+      cache:"no-store", redirect:"error", credentials:"omit", signal:AbortSignal.timeout(timeout)
     });
   } catch { throw new Error("offline"); }
   const body = await response.json().catch(() => { throw new Error("invalid_response"); });
@@ -554,6 +556,15 @@ function disconnect() {
   navigate("devices");
 }
 
+function matchesSettingValue(item, actual, wanted) {
+  if (actual == null) return false;
+  if (String(actual) === String(wanted)) return true;
+  if (String(actual).trim() === "" || String(wanted).trim() === "") return false;
+  if (item.type === "bool") return bool(actual) !== null && bool(actual) === bool(wanted);
+  if (item.type === "enum" && item.options?.some(([option]) => String(option) === String(actual))) return false;
+  return ["int","float","enum"].includes(item.type) && Number.isFinite(Number(actual)) && Number(actual) === Number(wanted);
+}
+
 async function writeSetting(item,value) {
   const connection = {peer:state.peer,token:state.token};
   // Confirm device state again immediately before sending the write.
@@ -564,8 +575,27 @@ async function writeSetting(item,value) {
   if (!editable(item) || !stillVisible) throw new Error("stateChanged");
   const result = await api("/params/" + encodeURIComponent(item.key),{...connection,method:"PUT",payload:{value}});
   if (state.token !== connection.token) return null;
-  state.values[item.key] = result.value ?? value;
-  return t(result.requires_restart || item.requires_restart ? "restart" : "saved");
+  const message = result.requires_restart || item.requires_restart ? "restart" : "saved";
+  if (matchesSettingValue(item,result.value,value)) {
+    state.values[item.key] = result.value;
+    return t(message);
+  }
+
+  // Params.put queues writes. The daemon's immediate PUT response may still contain the prior value.
+  for (const delay of [80,180,350,650]) {
+    await new Promise(resolve => setTimeout(resolve,delay));
+    if (state.token !== connection.token) return null;
+    let latest;
+    try { latest = await api("/values",{...connection,timeout:1500}); }
+    catch (error) {
+      if (error.message !== "offline") throw error;
+      continue;
+    }
+    if (state.token !== connection.token) return null;
+    state.values = latest;
+    if (matchesSettingValue(item,latest[item.key],value)) return t(message);
+  }
+  throw new Error("write_unconfirmed");
 }
 
 async function saveInline(item,value,control) {
